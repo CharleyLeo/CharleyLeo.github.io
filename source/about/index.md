@@ -5,9 +5,6 @@ type: about
 comments: false
 ---
 
-海上孤鸿影，爬虫工程师，在上海。
-
-白天写爬虫，夜里写小说。这里记接口、签名和逆向时踩过的坑，也留一点随笔。
+海上孤鸿影，爬虫工程师，在上海。这里记接口、签名和逆向时踩过的坑。
 
 - GitHub：[CharleyLeo](https://github.com/CharleyLeo)
-- 番茄小说笔名：海上孤鸿影
