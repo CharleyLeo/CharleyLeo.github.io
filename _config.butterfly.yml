@@ -417,10 +417,10 @@ canvas_fluttering_ribbon:
   mobile: false
 canvas_nest:
   enable: true
-  color: 64,224,255
-  opacity: 0.9
+  color: 255,205,60
+  opacity: 1
   zIndex: -1
-  count: 120
+  count: 180
   mobile: false
 fireworks:
   enable: false
