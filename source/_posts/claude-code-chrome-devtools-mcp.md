@@ -2,7 +2,8 @@
 title: Claude Code 用 chrome-devtools-mcp 控制已登录的 Chrome
 date: 2026-12-22 14:17:32
 updated: 2026-12-22 14:17:32
-categories: 工具
+categories:
+  - [AI Coding, Claude Code专区]
 tags:
   - Claude Code
   - MCP
