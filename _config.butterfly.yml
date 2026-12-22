@@ -498,7 +498,8 @@ structured_data:
   alternate_name: null
 css_prefix: true
 inject:
-  head: null
+  head:
+  - '<style>body:has(#recent-posts){--global-bg:transparent;--card-bg:rgba(255,255,255,.86)}html[data-theme=''dark''] body:has(#recent-posts){--card-bg:rgba(18,18,18,.8)}body:has(#recent-posts) #footer{background:transparent}</style>'
   bottom: null
 CDN:
   internal_provider: local
