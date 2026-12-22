@@ -25,15 +25,15 @@ avatar:
   img: https://github.com/CharleyLeo.png
   effect: true
 disable_top_img: false
-default_top_img: null
-index_img: null
+default_top_img: /img/bg.jpg
+index_img: /img/bg.jpg
 archive_img: null
 tag_img: null
 tag_per_img: null
 category_img: null
 category_per_img: null
 footer_img: false
-background: null
+background: /img/bg.jpg
 cover:
   index_enable: true
   aside_enable: true
