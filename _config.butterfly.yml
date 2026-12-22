@@ -419,9 +419,9 @@ canvas_nest:
   enable: true
   color: 255,205,60
   opacity: 1
-  zIndex: -1
+  zIndex: 1
   count: 180
-  mobile: false
+  mobile: true
 fireworks:
   enable: false
   zIndex: 9999
