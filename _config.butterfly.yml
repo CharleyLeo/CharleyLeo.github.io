@@ -499,7 +499,7 @@ structured_data:
 css_prefix: true
 inject:
   head:
-  - '<style>body:has(#recent-posts){--global-bg:transparent;--card-bg:rgba(255,255,255,.86)}html[data-theme=''dark''] body:has(#recent-posts){--card-bg:rgba(18,18,18,.8)}body:has(#recent-posts) #footer{background:transparent}</style>'
+  - <style>body{--global-bg:transparent;--card-bg:rgba(255,255,255,.86)}html[data-theme='dark'] body{--card-bg:rgba(18,18,18,.8)}#footer{background:transparent}</style><script>try{if(!localStorage.getItem('theme')){document.documentElement.dataset.theme='dark'}}catch(e){}</script>
   bottom: null
 CDN:
   internal_provider: local
