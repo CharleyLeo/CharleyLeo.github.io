@@ -5,6 +5,6 @@ type: about
 comments: false
 ---
 
-海上孤鸿影，爬虫工程师，在上海。这里记接口、签名和逆向时踩过的坑。
+海上孤鸿影，爬虫工程师，在上海。AI 时代的接口猎手：这里记接口、签名、逆向踩过的坑，也记用 AI 干活的实战——Claude Code、Agent、Skill，和一点随笔。
 
 - GitHub：[CharleyLeo](https://github.com/CharleyLeo)

@@ -135,7 +135,7 @@ aside:
       link: https://github.com/CharleyLeo
   card_announcement:
     enable: true
-    content: 这里记接口、签名和逆向时踩过的坑，也留一点随笔。
+    content: 爬虫工程师，AI 时代的接口猎手。这里记接口、签名、逆向踩过的坑，也记 Claude Code、Agent、Skill 这些用 AI 干活的实战，和一点随笔。
   card_recent_post:
     enable: true
     limit: 5
