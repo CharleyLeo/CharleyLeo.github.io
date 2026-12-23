@@ -59,6 +59,9 @@ CLICHE_WORDS = [
     "不易察觉", "微不可察", "下意识", "话音刚落", "空气仿佛凝固",
 ]
 
+# 连接词（密度过高说明文字太顺、像 AI；2026/12/23 实测：去平滑版 24.7/千字、扩写退步版 31.2/千字）
+CONNECTIVE_PATTERN = re.compile(r"然后|后来|其实|不过|但是|因为|所以|已经|还是|就|也|都|又|把|结果|反正|毕竟")
+
 # 发布质量红线：单段超过该字数提示拆分（手机阅读体验）
 MAX_PARA_CHARS = 180
 # 发布质量红线：单章正文低于该字数提示
@@ -213,6 +216,10 @@ def analyze(path: Path) -> dict:
     cliche_total = sum(n for _, n in cliche_hits)
     cliche_density = cliche_total / chars * 1000 if chars else 0
 
+    # 连接词密度
+    conn_count = len(CONNECTIVE_PATTERN.findall(body))
+    conn_density = conn_count / chars * 1000 if chars else 0
+
     # 电报体：连续 4 段以上、每段 ≤12 字且不含对话
     telegram_runs: list[tuple[int, int]] = []
     run = 0
@@ -274,6 +281,12 @@ def analyze(path: Path) -> dict:
     elif cliche_density > 1.5:
         score += 5
         alerts.append(f"套词略多：每千字 {cliche_density:.1f} 处")
+    if conn_density > 32:
+        score += 10
+        alerts.append(f"连接词密度偏高：每千字 {conn_density:.1f}（文字太顺，建议删连接词、拆句）")
+    elif conn_density > 28:
+        score += 5
+        alerts.append(f"连接词略多：每千字 {conn_density:.1f}")
     if telegram_runs:
         score += min(15, len(telegram_runs) * 5)
         alerts.append(f"疑似电报体（连续短段）：{len(telegram_runs)} 处")
@@ -301,6 +314,7 @@ def analyze(path: Path) -> dict:
         "preview_hits": preview_hits,
         "cliche_hits": cliche_hits,
         "telegram_runs": telegram_runs,
+        "conn_density": conn_density,
         "format_alerts": format_alerts,
         "score": round(min(100.0, score), 1),
         "alerts": alerts,
@@ -320,7 +334,7 @@ def format_report(r: dict) -> str:
     lines = [
         f"=== {r['title']} ===",
         f"风险分：{r['score']}（{level}） | 正文 {r['chars']} 字 / {r['paras']} 段 / {r['sentences']} 句",
-        f"平均句长 {r['avg_sent']:.1f} 字 | 短句占比 {r['short_ratio']:.0%} | 段长离散系数 {r['uniformity']:.2f} | 比喻密度 {r['simile_density']:.1f}/千字 | 破折号 {r['dash_density']:.1f}/千字",
+        f"平均句长 {r['avg_sent']:.1f} 字 | 短句占比 {r['short_ratio']:.0%} | 段长离散系数 {r['uniformity']:.2f} | 比喻密度 {r['simile_density']:.1f}/千字 | 破折号 {r['dash_density']:.1f}/千字 | 连接词 {r.get('conn_density', 0):.1f}/千字",
     ]
     if r["alerts"]:
         lines.append("告警：")
