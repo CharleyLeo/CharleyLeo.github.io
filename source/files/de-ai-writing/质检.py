@@ -2,14 +2,14 @@
 # Author : Charley
 # Python : 3.13.17
 # Date   : 2026/12/23
-"""文章质量自检脚本：扫描 AI 味特征与发布格式问题。
+"""章节质量自检脚本：扫描 AI 味特征与发布格式问题。
 
 用法：
     python 质检.py 1 10       # 检查第 1-10 章
     python 质检.py 1          # 只检查第 1 章
-    python 质检.py            # 检查全部文章
+    python 质检.py            # 检查全部章节
 
-输出每篇的 AI 味风险分（0-100，越低越好）与具体告警行号。
+输出每章的 AI 味风险分（0-100，越低越好）与具体告警行号。
 """
 import re
 import sys
@@ -36,9 +36,32 @@ APHORISM_MARKERS = [
     "才明白", "意义", "命运", "这就是", "终将", "才是真正",
 ]
 
+# AI 模板句式（正则）：命中即计入风险
+TEMPLATE_PATTERNS = [
+    ("不是…而是", re.compile(r"不是[^，。！？\n]{1,12}[，,]?\s*而是")),
+    ("否定排比", re.compile(r"没有[^，。！？\n]{1,10}[，,]\s*没有[^，。！？\n]{1,10}[，,]\s*(?:只有|只)")),
+    ("音量反差", re.compile(r"声音不[大小高][，,]?\s*(?:却|但)")),
+    ("辩证腔", re.compile(r"与其说|不如说|换言之|某种程度上|不可否认的是|这意味着|由此可见|综上所述|一方面[^。\n]{0,20}另一方面")),
+    ("进行+动词", re.compile(r"进行[\u4e00-\u9fff]{2}(?:测试|调整|检查|分析|处理|优化|评估|讨论|研究|改造|排查)")),
+    ("套话收尾", re.compile(r"总而言之|让我们拭目以待|未来可期|任重道远|期待更多")),
+]
+
+# 预告式结尾 / 宿命感标记
+PREVIEW_MARKERS = [
+    "没人知道", "才刚刚开始", "命运的齿轮", "这一夜", "无人入眠",
+    "余生", "注定", "掀起的", "才刚刚拉开",
+]
+
+# 网文套词（生理标签 / 万能状语）
+CLICHE_WORDS = [
+    "深吸一口气", "眸色一暗", "眸光一暗", "空气发烫", "骨节分明", "喉结",
+    "指节泛白", "耳尖泛红", "嘴角勾起", "眼中闪过", "闪过一丝",
+    "不易察觉", "微不可察", "下意识", "话音刚落", "空气仿佛凝固",
+]
+
 # 发布质量红线：单段超过该字数提示拆分（手机阅读体验）
 MAX_PARA_CHARS = 180
-# 发布质量红线：单篇正文低于该字数提示
+# 发布质量红线：单章正文低于该字数提示
 MIN_CHAPTER_CHARS = 2000
 # 风险分阈值
 PASS_SCORE = 25
@@ -46,15 +69,15 @@ WARN_SCORE = 40
 
 
 def extract_body(text: str) -> str:
-    """从文章 md 中提取正文部分。
+    """从章节 md 中提取正文部分。
 
     Args:
-        text (str): 文章 md 的完整内容。
+        text (str): 章节 md 的完整内容。
 
     Returns:
-        str: 正文文本（不含本章概要、文章备注）；找不到正文标记时返回全文。
+        str: 正文文本（不含本章概要、章节备注）；找不到正文标记时返回全文。
     """
-    m = re.search(r"^##\s*正文\s*$(.*?)(?=^##\s*文章备注|\Z)", text, re.S | re.M)
+    m = re.search(r"^##\s*正文\s*$(.*?)(?=^##\s*章节备注|\Z)", text, re.S | re.M)
     body = m.group(1) if m else text
     body = re.sub(r"^<!--.*?-->$", "", body, flags=re.M)
     body = re.sub(r"^\s*---\s*$", "", body, flags=re.M)
@@ -125,10 +148,10 @@ def find_parallel_triads(paras: list[str]) -> list[tuple[int, str]]:
 
 
 def analyze(path: Path) -> dict:
-    """分析单篇并返回各项指标与告警。
+    """分析单章并返回各项指标与告警。
 
     Args:
-        path (Path): 文章 md 文件路径。
+        path (Path): 章节 md 文件路径。
 
     Returns:
         dict: 包含 title、chars、score、alerts 等字段的分析结果。
@@ -172,6 +195,37 @@ def analyze(path: Path) -> dict:
 
     triads = find_parallel_triads(paras)
 
+    # 模板句式（不是…而是 / 否定排比 / 音量反差 / 辩证腔 / 进行+动词 / 套话收尾）
+    template_hits: list[tuple[int, str]] = []
+    for name, pat in TEMPLATE_PATTERNS:
+        for m in pat.finditer(body):
+            line_no = body[:m.start()].count("\n") + 1
+            template_hits.append((line_no, f"{name}：{m.group(0)[:16]}"))
+
+    # 预告式结尾 / 宿命句（跳过引号开头的对话段）
+    preview_hits = [
+        p for p in paras
+        if not p.startswith("“") and len(p) <= 80 and any(w in p for w in PREVIEW_MARKERS)
+    ]
+
+    # 套词密度
+    cliche_hits = [(w, body.count(w)) for w in CLICHE_WORDS if body.count(w)]
+    cliche_total = sum(n for _, n in cliche_hits)
+    cliche_density = cliche_total / chars * 1000 if chars else 0
+
+    # 电报体：连续 4 段以上、每段 ≤12 字且不含对话
+    telegram_runs: list[tuple[int, int]] = []
+    run = 0
+    for idx, p in enumerate(paras):
+        if len(p) <= 12 and "“" not in p and "”" not in p:
+            run += 1
+        else:
+            if run >= 4:
+                telegram_runs.append((idx - run, run))
+            run = 0
+    if run >= 4:
+        telegram_runs.append((len(paras) - run, run))
+
     format_alerts: list[str] = []
     if chars < MIN_CHAPTER_CHARS:
         format_alerts.append(f"正文字数 {chars} 低于 {MIN_CHAPTER_CHARS}")
@@ -208,6 +262,21 @@ def analyze(path: Path) -> dict:
     if triads:
         score += min(20, len(triads) * 5)
         alerts.append(f"疑似三连排比/对仗 {len(triads)} 处")
+    if template_hits:
+        score += min(15, len(template_hits) * 5)
+        alerts.append(f"疑似 AI 模板句式 {len(template_hits)} 处")
+    if preview_hits:
+        score += min(15, len(preview_hits) * 5)
+        alerts.append(f"疑似预告式结尾/宿命句 {len(preview_hits)} 处")
+    if cliche_density > 3:
+        score += 10
+        alerts.append(f"套词密度偏高：{cliche_total} 处（每千字 {cliche_density:.1f}）")
+    elif cliche_density > 1.5:
+        score += 5
+        alerts.append(f"套词略多：每千字 {cliche_density:.1f} 处")
+    if telegram_runs:
+        score += min(15, len(telegram_runs) * 5)
+        alerts.append(f"疑似电报体（连续短段）：{len(telegram_runs)} 处")
     if uniformity < 0.45:
         score += 10
         alerts.append(f"段落长度过于均匀（离散系数 {uniformity:.2f}）")
@@ -228,6 +297,10 @@ def analyze(path: Path) -> dict:
         "ai_hits": ai_hits,
         "aphorisms": aphorism_hits,
         "triads": triads,
+        "template_hits": template_hits,
+        "preview_hits": preview_hits,
+        "cliche_hits": cliche_hits,
+        "telegram_runs": telegram_runs,
         "format_alerts": format_alerts,
         "score": round(min(100.0, score), 1),
         "alerts": alerts,
@@ -235,7 +308,7 @@ def analyze(path: Path) -> dict:
 
 
 def format_report(r: dict) -> str:
-    """把单篇分析结果格式化为可读文本。
+    """把单章分析结果格式化为可读文本。
 
     Args:
         r (dict): analyze 返回的结果字典。
@@ -264,11 +337,22 @@ def format_report(r: dict) -> str:
     if r["ai_hits"]:
         words = sorted({w for _, w in r["ai_hits"]})
         lines.append(f"AI 高频词：{', '.join(words)}")
+    if r.get("template_hits"):
+        lines.append("疑似模板句式：")
+        lines.extend(f"  - 第 {ln} 行：{txt}" for ln, txt in r["template_hits"])
+    if r.get("preview_hits"):
+        lines.append("疑似预告式结尾：")
+        lines.extend(f"  - {p[:40]}" for p in r["preview_hits"])
+    if r.get("cliche_hits"):
+        lines.append("套词：" + "、".join(f"{w}×{n}" for w, n in r["cliche_hits"]))
+    if r.get("telegram_runs"):
+        lines.append("疑似电报体连续短段：")
+        lines.extend(f"  - 第 {i + 1} 段起连续 {n} 段" for i, n in r["telegram_runs"])
     return "\n".join(lines)
 
 
 def main() -> None:
-    """命令行入口：按编号范围检查文章并打印报告。"""
+    """命令行入口：按章号范围检查章节并打印报告。"""
     args = sys.argv[1:]
     files = sorted(CHAPTER_DIR.glob("第*章-*.md"))
 
@@ -280,7 +364,7 @@ def main() -> None:
         files = [f for f in files if lo <= int(re.search(r"第(\d+)章", f.name).group(1)) <= hi]
 
     if not files:
-        print("没有找到符合条件的文章文件")
+        print("没有找到符合条件的章节文件")
         return
 
     total = 0.0
