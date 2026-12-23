@@ -500,7 +500,8 @@ css_prefix: true
 inject:
   head:
   - <style>body{--global-bg:transparent;--card-bg:rgba(255,255,255,.86)}html[data-theme='dark'] body{--card-bg:rgba(18,18,18,.8)}#footer{background:transparent}body>canvas{pointer-events:none!important}</style><script>try{if(!localStorage.getItem('theme')){document.documentElement.dataset.theme='light'}}catch(e){}</script>
-  bottom: null
+  bottom:
+  - <script>document.addEventListener('DOMContentLoaded',function(){var n=document.querySelector('.post-copyright__notice');if(n&&n.textContent.indexOf('追究')<0){n.innerHTML+=' 未经作者授权，禁止商业转载、抄袭洗稿及去除署名后二次发布；如有发现，作者保留追究其法律责任的权利。'}})</script>
 CDN:
   internal_provider: local
   third_party_provider: jsdelivr
