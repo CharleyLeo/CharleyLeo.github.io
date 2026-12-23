@@ -451,3 +451,18 @@ packet-detective (抓包分析)
 - [android-reverse-scout.md](/files/agents/android-reverse-scout.md) — Android 逆向只读侦察兵
 - [js-reverse-scout.md](/files/agents/js-reverse-scout.md) — JS 逆向只读侦察兵
 - [miniapp-scout.md](/files/agents/miniapp-scout.md) — 小程序逆向只读侦察兵
+
+### 一键装回本机（Windows PowerShell）
+
+换电脑或重装时，不用逐个下载，PowerShell 里跑这一段，四个文件直接落到 `%USERPROFILE%\.claude\agents\`：
+
+```powershell
+$dir = "$env:USERPROFILE\.claude\agents"
+New-Item -ItemType Directory -Force $dir | Out-Null
+'packet-detective','android-reverse-scout','js-reverse-scout','miniapp-scout' | ForEach-Object {
+  Invoke-WebRequest "https://charleyleo.github.io/files/agents/$_.md" -OutFile "$dir\$_.md"
+}
+Get-ChildItem $dir -Filter *.md | Select-Object Name, Length
+```
+
+注意：同名文件会被直接覆盖，本机改过的话先备份再跑。装完重启 Claude Code，`/agents` 里能看到四个就对了。
