@@ -4,7 +4,7 @@
 # Site
 title: 海上孤鸿影
 subtitle: 接口、签名与逆向笔记
-description: 白天抓接口，晚上调 Agent。爬虫工程师，AI 时代的接口猎手。这里记接口、签名、逆向踩过的坑，也记用 AI 干活的实战。
+description: 爬虫工程师的日常：一半在抓包，一半在哄 AI。爬虫工程师，AI 时代的接口猎手。这里记接口、签名、逆向踩过的坑，也记用 AI 干活的实战。
 keywords: 爬虫,逆向,接口,签名,Claude Code
 author: 海上孤鸿影
 language: zh-CN
