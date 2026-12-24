@@ -84,6 +84,7 @@ pagination_dir: page
 # Include / Exclude file(s)
 include:
 exclude:
+  - "**/*.b64"
 ignore:
 
 # Extensions
